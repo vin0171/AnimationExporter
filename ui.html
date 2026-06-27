@@ -1,0 +1,63 @@
+
+<button id="export-data">Create</button>
+<button id="cancel">Cancel</button>
+<pre id="output">Waiting for data...</pre>
+<script>
+  let latestData = "";
+
+  function downloadFile(blob, filename) {
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+
+    URL.revokeObjectURL(url);
+  }
+  function createJSONFileOfAnimationData(latestData, allSVGs) {
+    const textBlob = new Blob(
+      [ latestData ],
+      { type: "text/plain" }
+    );
+
+    downloadFile(textBlob, "animation-data.txt");
+
+    allSVGs.forEach((item, index) => {
+      const svgBlob = new Blob(
+        [item.svg],
+        { type: "image/svg+xml" }
+      );
+
+      downloadFile(svgBlob, `${item.name}.svg`);
+    });
+
+  }
+  // RECEIVE messages from plugin code
+  
+  window.onmessage = (event) => {
+    const msg = event.data.pluginMessage;
+
+    if (!msg) return;
+
+    if (msg.type === "export-data") {
+      const latestData = JSON.stringify(msg.exportData, null, 1);
+      document.getElementById("output").textContent = latestData;
+      createJSONFileOfAnimationData(latestData, msg.allSVGs);
+    }
+
+    if (msg.type === "error") {
+      document.getElementById("output").textContent = msg.message;
+    }
+  };
+
+
+  // Buttonms which send signal back to onmessage?
+  document.getElementById("cancel").onclick = () => {
+    parent.postMessage({ pluginMessage: { type: "cancel" } }, "*");
+  };
+
+  document.getElementById("export-data").onclick = () => {
+    parent.postMessage({ pluginMessage: { type: "export-data" } }, "*");
+  }
+</script>
